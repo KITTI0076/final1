@@ -1,11 +1,14 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { MdLocationOn } from "react-icons/md";
 
 export default function MapRecords() {
   const mapRef = useRef(null);
-  const [records, setRecords] = React.useState([]);
-  const [mapCenter, setMapCenter] = React.useState({ lat: 16.5, lng: 101.2 });
+  const mapInstanceRef = useRef(null);
+  const [records, setRecords] = useState([]);
+  const [mapCenter, setMapCenter] = useState({ lat: 16.5, lng: 101.2 });
+  const [search, setSearch] = useState(""); // state สำหรับค้นหา
 
   useEffect(() => {
     const filesDataRaw = localStorage.getItem("files");
@@ -22,35 +25,48 @@ export default function MapRecords() {
     setRecords(allProjects);
   }, []);
 
+  // ฟิลเตอร์รายการตาม search
+  const filteredRecords = records.filter(
+    rec =>
+      !search ||
+      (rec.name && rec.name.toLowerCase().includes(search.toLowerCase()))
+  );
+
   useEffect(() => {
     if (!mapRef.current) return;
-    let map = mapRef.current._leaflet_map;
-    if (!map) {
-      map = L.map(mapRef.current).setView([mapCenter.lat, mapCenter.lng], 11);
+
+    if (!mapInstanceRef.current) {
+      const map = L.map(mapRef.current).setView([mapCenter.lat, mapCenter.lng], 11);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution: '&copy; OpenStreetMap contributors',
       }).addTo(map);
-      mapRef.current._leaflet_map = map;
+      mapInstanceRef.current = map;
     } else {
-      map.setView([mapCenter.lat, mapCenter.lng], 11);
+      mapInstanceRef.current.setView([mapCenter.lat, mapCenter.lng], 11);
     }
-    // ลบ marker เดิม
-    map.eachLayer(layer => {
-      if (layer instanceof L.Marker) map.removeLayer(layer);
+
+    mapInstanceRef.current.eachLayer(layer => {
+      if (layer instanceof L.Marker) mapInstanceRef.current.removeLayer(layer);
     });
-    // เพิ่ม marker ทุกโครงการ
-    records.forEach(rec => {
+
+    const svgIcon = L.divIcon({
+      html: `<svg width="32" height="32" viewBox="0 0 32 32">
+        <circle cx="16" cy="13" r="7" fill="#1976d2"/>
+        <path d="M16 2C9.82 2 4 7.82 4 15c0 7.18 12 15 12 15s12-7.82 12-15c0-7.18-5.82-13-12-13zm0 18a5 5 0 1 1 0-10 5 5 0 0 1 0 10z" fill="#1976d2" stroke="#fff" stroke-width="2"/>
+      </svg>`,
+      className: "",
+      iconSize: [32, 32],
+      iconAnchor: [16, 32],
+    });
+
+    filteredRecords.forEach(rec => {
       if (rec.lat && rec.lng) {
         L.marker([rec.lat, rec.lng], {
-          icon: L.icon({
-            iconUrl: "https://png.pngtree.com/element_our/png/20181227/marker-glyph-black-icon-png_292980.jpg",
-            iconSize: [32, 32],
-            iconAnchor: [16, 32],
-          })
-        }).addTo(map).bindPopup(rec.name);
+          icon: svgIcon
+        }).addTo(mapInstanceRef.current).bindPopup(rec.name);
       }
     });
-  }, [records, mapCenter]);
+  }, [filteredRecords, mapCenter]);
 
   const handleMarkerCenter = (lat, lng) => {
     setMapCenter({ lat, lng });
@@ -68,10 +84,27 @@ export default function MapRecords() {
         boxShadow: "0 2px 8px #eee"
       }}>
         <h2 style={{ marginBottom: 16 }}>รายชื่อโครงการที่บันทึกไว้</h2>
-        {records.length === 0 ? (
-          <div>ยังไม่มีข้อมูลโครงการ</div>
+        {/* ช่องค้นหา */}
+        <input
+          type="text"
+          placeholder="ค้นหาชื่อสถานที่/โครงการ..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{
+            width: "100%",
+            padding: "10px 14px",
+            marginBottom: 18,
+            borderRadius: 8,
+            border: "1.5px solid #1976d2",
+            fontSize: 16,
+            outline: "none",
+            boxSizing: "border-box"
+          }}
+        />
+        {filteredRecords.length === 0 ? (
+          <div>ไม่พบข้อมูลโครงการ</div>
         ) : (
-          records.map(rec => (
+          filteredRecords.map(rec => (
             <div
               key={rec.id}
               style={{
@@ -94,19 +127,11 @@ export default function MapRecords() {
                 width: 28,
                 height: 28,
                 marginRight: 12,
-                verticalAlign: "middle"
+                verticalAlign: "middle",
+                color: "#1976d2"
               }}>
                 {rec.lat && rec.lng ? (
-                  <img
-                    src="https://png.pngtree.com/element_our/png/20181227/marker-glyph-black-icon-png_292980.jpg"
-                    alt="marker"
-                    style={{
-                      width: 28,
-                      height: 28,
-                      objectFit: "contain",
-                      display: "block"
-                    }}
-                  />
+                  <MdLocationOn style={{ fontSize: 28, color: "#1976d2" }} />
                 ) : (
                   "🗂️"
                 )}

@@ -106,6 +106,10 @@ export default function FileView() {
     );
   }
 
+  // กำหนดค่า userType และ loginUser จาก localStorage หรือค่าเริ่มต้น
+  const userType = localStorage.getItem("userType") || "";
+  const loginUser = localStorage.getItem("loginUser") || "";
+
   return (
     <div
       style={{
@@ -190,6 +194,29 @@ export default function FileView() {
           ← กลับไปหน้ารายชื่อไฟล์
         </Link>
       </div>
+
+      {/* ปุ่มกลับ */}
+      {!(userType === "manager" && loginUser === "manager") && (
+        <button
+          onClick={() => navigate("/files")}
+          style={{
+            position: "fixed",
+            left: 32,
+            bottom: 32,
+            background: "#1976d2",
+            color: "#fff",
+            border: "none",
+            borderRadius: 8,
+            padding: "12px 28px",
+            fontSize: 18,
+            cursor: "pointer",
+            boxShadow: "0 2px 8px #bcd",
+            zIndex: 1000
+          }}
+        >
+          ← กลับไปหน้ารายชื่อไฟล์
+        </button>
+      )}
     </div>
   );
 }
